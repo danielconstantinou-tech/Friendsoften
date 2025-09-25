@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Friends of Ten – Bottom-First</title>
+<style>
+  body { background: black; color: white; font-family: Arial, sans-serif; }
+  canvas { display: block; margin: 0 auto; background: black; }
+  #inputBox {
+    position: absolute; bottom: 20px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 24px; padding: 5px; width: 120px; text-align: center;
+  }
+  #gameOver {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 48px; color: red;
+    display: none;
+  }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas" width="400" height="600"></canvas>
+<input id="inputBox" placeholder="Type number" maxlength="1" autofocus>
+<div id="gameOver">GAME OVER</div>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const inputBox = document.getElementById("inputBox");
+const gameOverDiv = document.getElementById("gameOver");
+
+let numbers = []; // stack of numbers {x, y, value}
+let score = 0;
+let spawnCounter = 0;
+let spawnDelay = 120; // frames between new numbers
+const lineX = canvas.width / 2;
+const spacing = 35;
+let isGameOver = false;
+
+// Spawn a number at the top
+function spawnNumber(valueOverride = null) {
+  let value = valueOverride ?? (Math.floor(Math.random() * 9) + 1);
+  numbers.unshift({x: lineX, y: 40, value: value}); // top
+  updatePositions();
+}
+
+// Update all y positions based on order
+function updatePositions() {
+  for (let i = 0; i < numbers.length; i++) {
+    numbers[i].y = 40 + i * spacing;
+  }
+}
+
+// Initial number
+spawnNumber();
+
+function update() {
+  if (isGameOver) return;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Draw numbers
+  ctx.fillStyle = "white";
+  ctx.font = "30px Arial";
+  for (let n of numbers) {
+    ctx.fillText(n.value, n.x - 10, n.y);
+  }
+
+  // Spawn new numbers over time
+  spawnCounter++;
+  if (spawnCounter > spawnDelay) {
+    spawnNumber();
+    spawnCounter = 0;
+    if (spawnDelay > 40) spawnDelay -= 2; // progressively faster
+  }
+
+  // Draw score
+  ctx.fillStyle = "yellow";
+  ctx.font = "24px Arial";
+  ctx.fillText("Score: " + score, 20, 30);
+
+  // Check Game Over (bottom-most number exceeds canvas height)
+  if (numbers.length > 0 && numbers[numbers.length - 1].y >= canvas.height - 20) {
+    isGameOver = true;
+    gameOverDiv.style.display = "block";
+    inputBox.disabled = true;
+  }
+
+  requestAnimationFrame(update);
+}
+
+// Real-time input handling
+inputBox.addEventListener("input", function() {
+  if (isGameOver || numbers.length === 0) return;
+
+  let value = parseInt(inputBox.value);
+  if (!isNaN(value)) {
+    // Bottom-most number is the one to clear first
+    let bottomIndex = numbers.length - 1;
+    let bottomNumber = numbers[bottomIndex];
+
+    if (bottomNumber.value + value === 10) {
+      // Correct → remove bottom number
+      numbers.splice(bottomIndex, 1);
+      score++;
+    } else {
+      // Wrong → add typed number as new bottom-most number
+      numbers.push({x: lineX, y: 0, value: value});
+    }
+
+    updatePositions();
+    inputBox.value = ""; // clear input automatically
+    inputBox.focus();
+  }
+});
+
+inputBox.focus();
+update();
+</script>
+</body>
+</html>
